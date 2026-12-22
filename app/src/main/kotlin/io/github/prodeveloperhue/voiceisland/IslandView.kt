@@ -1,0 +1,105 @@
+package io.github.prodeveloperhue.voiceisland
+
+import android.animation.ValueAnimator
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.view.View
+import android.view.animation.LinearInterpolator
+import android.view.animation.OvershootInterpolator
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/** The pill. Idle is static, so it costs no battery. */
+class IslandView(context: Context) : View(context) {
+    enum class State(val width: Float, val height: Float, val label: String) {
+        IDLE(72f, 26f, ""),
+        LISTENING(220f, 48f, "Listening (demo)"),
+        THINKING(180f, 44f, "Thinking"),
+        DONE(140f, 40f, "Done")
+    }
+
+    var state = State.IDLE
+        private set
+
+    private val dp = resources.displayMetrics.density
+    private val accent = context.getColor(R.color.accent)
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var w = State.IDLE.width * dp
+    private var h = State.IDLE.height * dp
+    private var phase = 0f
+    private var morph: ValueAnimator? = null
+    private val wave = ValueAnimator.ofFloat(0f, (2 * PI).toFloat()).apply {
+        duration = 900
+        repeatCount = ValueAnimator.INFINITE
+        interpolator = LinearInterpolator()
+        addUpdateListener { phase = it.animatedValue as Float; invalidate() }
+    }
+
+    init { contentDescription = "Voice Island" }
+
+    fun show(next: State) {
+        state = next
+        morph?.cancel()
+        val fromW = w
+        val fromH = h
+        morph = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 320
+            interpolator = OvershootInterpolator(1.2f)
+            addUpdateListener {
+                val t = it.animatedValue as Float
+                w = fromW + (next.width * dp - fromW) * t
+                h = fromH + (next.height * dp - fromH) * t
+                requestLayout()
+                invalidate()
+            }
+            start()
+        }
+        if (next == State.LISTENING || next == State.THINKING) {
+            if (!wave.isStarted) wave.start()
+        } else wave.cancel()
+    }
+
+    fun stop() {
+        morph?.cancel()
+        wave.cancel()
+    }
+
+    override fun onMeasure(widthSpec: Int, heightSpec: Int) =
+        setMeasuredDimension(w.roundToInt(), h.roundToInt())
+
+    override fun onDraw(canvas: Canvas) {
+        val edge = 1.5f * dp
+        val cw = width.toFloat()
+        val ch = height.toFloat()
+        val mid = ch / 2
+        paint.style = Paint.Style.FILL
+        paint.color = context.getColor(R.color.bg)
+        canvas.drawRoundRect(edge, edge, cw - edge, ch - edge, mid, mid, paint)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = edge
+        paint.color = accent
+        canvas.drawRoundRect(edge, edge, cw - edge, ch - edge, mid, mid, paint)
+
+        paint.style = Paint.Style.FILL
+        if (state == State.IDLE) {
+            canvas.drawRoundRect(cw / 2 - 12 * dp, mid - 2 * dp, cw / 2 + 12 * dp, mid + 2 * dp,
+                2 * dp, 2 * dp, paint)
+            return
+        }
+        for (i in 0 until 5) {
+            val x = 18 * dp + i * 7 * dp
+            val half = when (state) {
+                State.LISTENING -> 3 * dp + 8 * dp * abs(sin(phase + i * 0.9f))
+                State.THINKING -> 2 * dp + 3 * dp * (1 + sin(phase - i * 1.2f))
+                else -> 3 * dp
+            }
+            canvas.drawRoundRect(x, mid - half, x + 4 * dp, mid + half, 2 * dp, 2 * dp, paint)
+        }
+        paint.color = 0xFFE8ECF2.toInt()
+        paint.textSize = 13 * dp
+        canvas.drawText(state.label, 62 * dp, mid + 4.5f * dp, paint)
+    }
+}

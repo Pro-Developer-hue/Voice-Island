@@ -1,5 +1,12 @@
 <resources>
     <string name="app_name">Voice Island</string>
+    <string name="why_accessibility">The island uses Android Accessibility to float above other apps. This version does not read your screen or record audio. Tap the island to try it; hold it to open this page.</string>
+    <string name="island_off">1. Turn on the island</string>
+    <string name="island_on">Island is on ✓</string>
+    <string name="restricted_help">Switch greyed out or blocked? Open App info, tap ⋮, then “Allow restricted settings”.</string>
+    <string name="app_info">Open App info</string>
+    <string name="mic_off">2. Allow microphone (for dictation later)</string>
+    <string name="mic_on">Microphone allowed ✓</string>
     <color name="bg">#0E1116</color>
     <color name="accent">#5EF2C2</color>
 </resources>
