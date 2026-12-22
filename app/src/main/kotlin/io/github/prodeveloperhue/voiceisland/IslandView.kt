@@ -13,9 +13,13 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** The pill. Idle is static, so it costs no battery. */
-class IslandView(context: Context) : View(context) {
+class IslandView(
+    context: Context,
+    private val statusBar: Int,
+    private val notch: Int
+) : View(context) {
     enum class State(val width: Float, val height: Float, val label: String) {
-        IDLE(72f, 26f, ""),
+        IDLE(36f, 0f, ""),
         LISTENING(220f, 48f, "Listening (demo)"),
         THINKING(180f, 44f, "Thinking"),
         DONE(140f, 40f, "Done")
@@ -28,7 +32,7 @@ class IslandView(context: Context) : View(context) {
     private val accent = context.getColor(R.color.accent)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var w = State.IDLE.width * dp
-    private var h = State.IDLE.height * dp
+    private var h = heightFor(State.IDLE)
     private var phase = 0f
     private var morph: ValueAnimator? = null
     private val wave = ValueAnimator.ofFloat(0f, (2 * PI).toFloat()).apply {
@@ -39,6 +43,13 @@ class IslandView(context: Context) : View(context) {
     }
 
     init { contentDescription = "Voice Island" }
+
+    /** Idle stays inside the status bar; a notch pushes everything below itself. */
+    private fun heightFor(s: State) = when {
+        s != State.IDLE -> notch + s.height * dp
+        notch > 0 -> notch + 12 * dp
+        else -> statusBar.toFloat()
+    }
 
     fun show(next: State) {
         state = next
@@ -51,7 +62,7 @@ class IslandView(context: Context) : View(context) {
             addUpdateListener {
                 val t = it.animatedValue as Float
                 w = fromW + (next.width * dp - fromW) * t
-                h = fromH + (next.height * dp - fromH) * t
+                h = fromH + (heightFor(next) - fromH) * t
                 requestLayout()
                 invalidate()
             }
@@ -73,22 +84,29 @@ class IslandView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         val edge = 1.5f * dp
         val cw = width.toFloat()
-        val ch = height.toFloat()
-        val mid = ch / 2
+        if (state == State.IDLE) {
+            val y = if (notch > 0) notch + 6 * dp else height / 2f
+            paint.style = Paint.Style.FILL
+            paint.color = context.getColor(R.color.bg)
+            canvas.drawRoundRect(cw / 2 - 12 * dp, y - 5 * dp, cw / 2 + 12 * dp, y + 5 * dp,
+                5 * dp, 5 * dp, paint)
+            paint.color = accent
+            canvas.drawRoundRect(cw / 2 - 7 * dp, y - 1.5f * dp, cw / 2 + 7 * dp, y + 1.5f * dp,
+                1.5f * dp, 1.5f * dp, paint)
+            return
+        }
+        val top = notch + edge
+        val bottom = height - edge
+        val mid = (top + bottom) / 2
+        val r = (bottom - top) / 2
         paint.style = Paint.Style.FILL
         paint.color = context.getColor(R.color.bg)
-        canvas.drawRoundRect(edge, edge, cw - edge, ch - edge, mid, mid, paint)
+        canvas.drawRoundRect(edge, top, cw - edge, bottom, r, r, paint)
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = edge
         paint.color = accent
-        canvas.drawRoundRect(edge, edge, cw - edge, ch - edge, mid, mid, paint)
-
+        canvas.drawRoundRect(edge, top, cw - edge, bottom, r, r, paint)
         paint.style = Paint.Style.FILL
-        if (state == State.IDLE) {
-            canvas.drawRoundRect(cw / 2 - 12 * dp, mid - 2 * dp, cw / 2 + 12 * dp, mid + 2 * dp,
-                2 * dp, 2 * dp, paint)
-            return
-        }
         for (i in 0 until 5) {
             val x = 18 * dp + i * 7 * dp
             val half = when (state) {

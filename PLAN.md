@@ -27,11 +27,20 @@ Private voice typing and phone control for Android, in its own style (like Wispr
 
 ## Phases (each ends with a testable APK)
 1. [x] Skeleton: repository, automatic build, an app that opens
-2. [ ] Island: overlay, animations, theme, permission screens
+2. [x] Island: overlay in the status bar, animations (demo states only), theme, permission screens
 3. [ ] Dictation: microphone, offline transcription, text insertion
 4. [ ] Control: command parser, actions, confirmations
 5. [ ] Polish: filler-word removal, settings, battery use, README
 6. [ ] Optional AI: free-form requests through your own key
+
+## Status and notes for a new session
+- Repo `Pro-Developer-hue/Voice-Island` uses SHA-256 Git format: CI uses plain `git clone`, not `actions/checkout`.
+- Every push to `main` builds and publishes an APK in Releases.
+- Temporary debug key: uninstall before each update, then re-enable Accessibility.
+- Play Protect may block the sideloaded APK because it declares an Accessibility service.
+- Developer phone: Samsung J7, Android 8, 2 GB (also the parent's everyday screen: keep the idle pill tiny).
+- Next: phase 3. Replace demo states with real microphone + offline Vosk + text insertion
+  (needs window content access; model downloaded once).
 
 ## Limits
 - Android 8+. Slow phones transcribe more slowly; some battery savers stop overlays.
