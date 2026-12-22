@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Voice Island</string>
+    <color name="bg">#0E1116</color>
+    <color name="accent">#5EF2C2</color>
+</resources>

@@ -1,0 +1,36 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+      - name: Rust tools
+        run: |
+          rustup target add aarch64-linux-android armv7-linux-androideabi
+          cargo install cargo-ndk --version 3.5.4 --locked
+      - name: Test and build Rust core
+        working-directory: core
+        run: |
+          cargo test
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          cargo ndk -t arm64-v8a -t armeabi-v7a --platform 26 -o ../app/src/main/jniLibs build --release
+      - name: Build APK
+        run: gradle :app:assembleDebug
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk voice-island-0.1.$GITHUB_RUN_NUMBER.apk
+          gh release create "v0.1.$GITHUB_RUN_NUMBER" voice-island-*.apk \
+            --target "$GITHUB_SHA" --title "Voice Island 0.1.$GITHUB_RUN_NUMBER" \
+            --notes "Test build. Uninstall the previous test build before installing."
