@@ -9,7 +9,8 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # plain clone: actions/checkout@v4 failed on this SHA-256 repo
+      - run: git clone --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
