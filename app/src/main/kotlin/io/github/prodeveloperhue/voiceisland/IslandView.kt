@@ -20,13 +20,16 @@ class IslandView(
 ) : View(context) {
     enum class State(val width: Float, val height: Float, val label: String) {
         IDLE(36f, 0f, ""),
-        LISTENING(220f, 48f, "Listening (demo)"),
+        LOADING(180f, 44f, "Loading"),
+        LISTENING(200f, 48f, "Listening"),
         THINKING(180f, 44f, "Thinking"),
-        DONE(140f, 40f, "Done")
+        DONE(140f, 40f, "Done"),
+        MESSAGE(220f, 44f, "")
     }
 
     var state = State.IDLE
         private set
+    private var label = ""
 
     private val dp = resources.displayMetrics.density
     private val accent = context.getColor(R.color.accent)
@@ -51,8 +54,10 @@ class IslandView(
         else -> statusBar.toFloat()
     }
 
-    fun show(next: State) {
+    fun show(next: State, text: String = next.label) {
         state = next
+        label = text
+        contentDescription = "Voice Island $text"
         morph?.cancel()
         val fromW = w
         val fromH = h
@@ -68,7 +73,7 @@ class IslandView(
             }
             start()
         }
-        if (next == State.LISTENING || next == State.THINKING) {
+        if (next == State.LOADING || next == State.LISTENING || next == State.THINKING) {
             if (!wave.isStarted) wave.start()
         } else wave.cancel()
     }
@@ -111,13 +116,13 @@ class IslandView(
             val x = 18 * dp + i * 7 * dp
             val half = when (state) {
                 State.LISTENING -> 3 * dp + 8 * dp * abs(sin(phase + i * 0.9f))
-                State.THINKING -> 2 * dp + 3 * dp * (1 + sin(phase - i * 1.2f))
+                State.LOADING, State.THINKING -> 2 * dp + 3 * dp * (1 + sin(phase - i * 1.2f))
                 else -> 3 * dp
             }
             canvas.drawRoundRect(x, mid - half, x + 4 * dp, mid + half, 2 * dp, 2 * dp, paint)
         }
         paint.color = 0xFFE8ECF2.toInt()
         paint.textSize = 13 * dp
-        canvas.drawText(state.label, 62 * dp, mid + 4.5f * dp, paint)
+        canvas.drawText(label, 62 * dp, mid + 4.5f * dp, paint)
     }
 }

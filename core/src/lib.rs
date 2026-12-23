@@ -1,5 +1,9 @@
 use jni::{objects::JClass, sys::jstring, JNIEnv};
 
+mod transcript;
+#[cfg(target_os = "android")]
+mod vosk;
+
 pub fn status() -> String {
     format!("Rust core {} ready", env!("CARGO_PKG_VERSION"))
 }

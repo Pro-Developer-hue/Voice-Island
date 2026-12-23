@@ -23,12 +23,12 @@ Private voice typing and phone control for Android, in its own style (like Wispr
 ## Privacy
 - No account, analytics or ads. Audio is never saved or uploaded.
 - Internet only for the one-time model download and the optional AI.
-- The model is loaded only while you talk.
+- The model is loaded while you talk and for 30 s after.
 
 ## Phases (each ends with a testable APK)
 1. [x] Skeleton: repository, automatic build, an app that opens
 2. [x] Island: overlay in the status bar, animations (demo states only), theme, permission screens
-3. [ ] Dictation: microphone, offline transcription, text insertion
+3. [x] Dictation: microphone, offline transcription, text insertion
 4. [ ] Control: command parser, actions, confirmations
 5. [ ] Polish: filler-word removal, settings, battery use, README
 6. [ ] Optional AI: free-form requests through your own key
@@ -39,8 +39,12 @@ Private voice typing and phone control for Android, in its own style (like Wispr
 - Temporary debug key: uninstall before each update, then re-enable Accessibility.
 - Play Protect may block the sideloaded APK because it declares an Accessibility service.
 - Developer phone: Samsung J7, Android 8, 2 GB (also the parent's everyday screen: keep the idle pill tiny).
-- Next: phase 3. Replace demo states with real microphone + offline Vosk + text insertion
-  (needs window content access; model downloaded once).
+- Phase 3 built, not yet tested on a phone. Rust calls the Vosk C API (`core/src/vosk.rs`);
+  CI takes `libvosk.so` from the official vosk-android AAR. The model stays loaded for 30 s
+  after a dictation, then is freed.
+- To check on phones: status-bar pill receives taps; mic works from the service on Android 13;
+  typing into WhatsApp, Messenger and browser fields; J7 speed and memory.
+- Next: phase 4 (commands), after phase 3 passes on a phone.
 
 ## Limits
 - Android 8+. Slow phones transcribe more slowly; some battery savers stop overlays.

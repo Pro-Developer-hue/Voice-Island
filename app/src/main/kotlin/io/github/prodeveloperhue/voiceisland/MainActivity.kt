@@ -12,6 +12,8 @@ import android.widget.Button
 import android.widget.TextView
 
 class MainActivity : Activity() {
+    private val tick = Runnable { refresh() }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -26,11 +28,20 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.microphone).setOnClickListener {
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1)
         }
+        findViewById<Button>(R.id.model).setOnClickListener {
+            Model.download(this)
+            refresh()
+        }
     }
 
     override fun onResume() {
         super.onResume()
         refresh()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        findViewById<Button>(R.id.model).removeCallbacks(tick)
     }
 
     override fun onRequestPermissionsResult(code: Int, permissions: Array<String>, results: IntArray) =
@@ -45,6 +56,19 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.microphone).apply {
             setText(if (mic) R.string.mic_on else R.string.mic_off)
             isEnabled = !mic
+        }
+        findViewById<Button>(R.id.model).apply {
+            val percent = Model.percent
+            val ready = Model.ready(context)
+            text = when {
+                ready -> getString(R.string.model_on)
+                percent != null -> getString(R.string.model_loading, percent)
+                Model.error != null -> getString(R.string.model_failed, Model.error)
+                else -> getString(R.string.model_off)
+            }
+            isEnabled = !ready && percent == null
+            removeCallbacks(tick)
+            if (percent != null) postDelayed(tick, 500)
         }
     }
 }

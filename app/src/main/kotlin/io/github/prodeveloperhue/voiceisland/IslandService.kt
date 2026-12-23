@@ -1,7 +1,9 @@
 package io.github.prodeveloperhue.voiceisland
 
+import android.Manifest
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.PixelFormat
 import android.os.Build
 import android.view.Gravity
@@ -12,10 +14,12 @@ import io.github.prodeveloperhue.voiceisland.IslandView.State
 /** Android restarts enabled accessibility services after reboot, so the island returns. */
 class IslandService : AccessibilityService() {
     private var island: IslandView? = null
-    private var next: Runnable? = null
+    private var dictation: Dictation? = null
+    private val hide = Runnable { show(State.IDLE) }
 
     override fun onServiceConnected() {
         remove()
+        dictation = Dictation(this)
         val windows = getSystemService(WindowManager::class.java)
         val id = resources.getIdentifier("status_bar_height", "dimen", "android")
         val statusBar = if (id > 0) resources.getDimensionPixelSize(id)
@@ -23,17 +27,11 @@ class IslandService : AccessibilityService() {
         val notch = if (Build.VERSION.SDK_INT >= 29)
             windows.defaultDisplay.cutout?.safeInsetTop ?: 0 else 0
         val view = IslandView(this, statusBar, notch)
-        view.setOnClickListener {
-            when (view.state) {
-                State.IDLE -> go(State.LISTENING, 8000) { go(State.IDLE) }
-                State.LISTENING -> go(State.THINKING, 1200) {
-                    go(State.DONE, 1000) { go(State.IDLE) }
-                }
-                else -> go(State.IDLE)
-            }
-        }
+        view.setOnClickListener { tap() }
         view.setOnLongClickListener {
-            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            dictation?.cancel()
+            show(State.IDLE)
+            openApp()
             true
         }
         val params = WindowManager.LayoutParams(
@@ -52,18 +50,73 @@ class IslandService : AccessibilityService() {
         island = view
     }
 
-    /** Switches state, replacing any pending transition. */
-    private fun go(state: State, after: Long = 0, then: (() -> Unit)? = null) {
-        val view = island ?: return
-        next?.let { view.removeCallbacks(it) }
-        next = null
-        view.show(state)
-        if (then != null) next = Runnable { then() }.also { view.postDelayed(it, after) }
+    private fun tap() {
+        when (island?.state) {
+            State.IDLE -> begin()
+            State.LISTENING -> {
+                dictation?.stop()
+                show(State.THINKING)
+            }
+            else -> {
+                dictation?.cancel()
+                show(State.IDLE)
+            }
+        }
+    }
+
+    private fun begin() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+            return setUp("Allow mic in app")
+        if (!Model.ready(this)) return setUp("Get model in app")
+        if (Inserter.inPassword(this)) return message("Password field")
+        show(State.LOADING)
+        dictation?.start(object : Dictation.Listener {
+            override fun onListening() = show(State.LISTENING)
+            override fun onThinking() = show(State.THINKING)
+            override fun onError(message: String) = message(message)
+            override fun onText(text: String) {
+                if (text.isEmpty()) return message("Heard nothing")
+                when (Inserter.insert(this@IslandService, text)) {
+                    Inserter.Result.TYPED -> {
+                        show(State.DONE)
+                        later(1000)
+                    }
+                    Inserter.Result.COPIED -> message("Copied, paste it")
+                    Inserter.Result.PASSWORD -> message("Password field")
+                }
+            }
+        })
+    }
+
+    private fun setUp(why: String) {
+        message(why)
+        openApp()
+    }
+
+    private fun openApp() =
+        startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+
+    private fun message(text: String) {
+        show(State.MESSAGE, text)
+        later(2500)
+    }
+
+    private fun show(state: State, label: String = state.label) {
+        island?.let {
+            it.removeCallbacks(hide)
+            it.show(state, label)
+        }
+    }
+
+    private fun later(ms: Long) {
+        island?.postDelayed(hide, ms)
     }
 
     private fun remove() {
+        dictation?.shutdown()
+        dictation = null
         val view = island ?: return
-        next?.let { view.removeCallbacks(it) }
+        view.removeCallbacks(hide)
         view.stop()
         getSystemService(WindowManager::class.java).removeView(view)
         island = null
