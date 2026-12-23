@@ -26,6 +26,16 @@
             android:layout_marginTop="4dp"
             android:textColor="#B8C0CC" />
 
+        <Switch
+            android:id="@+id/enabled"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:minHeight="48dp"
+            android:text="@string/show_island"
+            android:textColor="#E8ECF2"
+            android:textSize="18sp" />
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

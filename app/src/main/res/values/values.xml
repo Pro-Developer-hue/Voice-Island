@@ -1,8 +1,9 @@
 <resources>
     <string name="app_name">Voice Island</string>
     <string name="why_accessibility">The island uses Android Accessibility to float above other apps and to type into the box you are using. It listens only after you tap it, and audio never leaves your phone. Tap to speak, tap again to finish. Hold it to open this page.</string>
-    <string name="island_off">1. Turn on the island</string>
-    <string name="island_on">Island is on ✓</string>
+    <string name="show_island">Show the island</string>
+    <string name="island_off">1. Allow Accessibility</string>
+    <string name="island_on">Accessibility allowed ✓</string>
     <string name="restricted_help">Switch greyed out or blocked? Open App info, tap ⋮, then “Allow restricted settings”.</string>
     <string name="app_info">Open App info</string>
     <string name="mic_off">2. Allow microphone</string>

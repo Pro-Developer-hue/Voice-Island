@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Button
+import android.widget.Switch
 import android.widget.TextView
 
 class MainActivity : Activity() {
@@ -18,6 +19,11 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         findViewById<TextView>(R.id.status).text = Core.status()
+        val prefs = getSharedPreferences("settings", MODE_PRIVATE)
+        findViewById<Switch>(R.id.enabled).apply {
+            isChecked = prefs.getBoolean("on", true)
+            setOnCheckedChangeListener { _, on -> prefs.edit().putBoolean("on", on).apply() }
+        }
         findViewById<Button>(R.id.accessibility).setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }

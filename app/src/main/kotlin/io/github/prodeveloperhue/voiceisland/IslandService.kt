@@ -3,6 +3,7 @@ package io.github.prodeveloperhue.voiceisland
 import android.Manifest
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.graphics.PixelFormat
 import android.os.Build
@@ -17,8 +18,23 @@ class IslandService : AccessibilityService() {
     private var dictation: Dictation? = null
     private val hide = Runnable { show(State.IDLE) }
 
+    private val prefs by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
+    // A field, because SharedPreferences holds listeners only weakly.
+    private val onSetting = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> apply() }
+
     override fun onServiceConnected() {
         remove()
+        prefs.registerOnSharedPreferenceChangeListener(onSetting)
+        apply()
+    }
+
+    /** Shows or hides the island to match the app's switch. */
+    private fun apply() {
+        if (!prefs.getBoolean("on", true)) remove()
+        else if (island == null) add()
+    }
+
+    private fun add() {
         dictation = Dictation(this)
         val windows = getSystemService(WindowManager::class.java)
         val id = resources.getIdentifier("status_bar_height", "dimen", "android")
@@ -123,6 +139,7 @@ class IslandService : AccessibilityService() {
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
+        prefs.unregisterOnSharedPreferenceChangeListener(onSetting)
         remove()
         return false
     }
