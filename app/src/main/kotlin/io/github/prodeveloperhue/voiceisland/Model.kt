@@ -12,7 +12,7 @@ import kotlin.concurrent.thread
 /** The speech model: downloaded once. This is the app's only use of the internet. */
 object Model {
     private const val URL_ = "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip"
-    private const val SHA256 = "" // pinned after the first CI run
+    private const val SHA256 = "30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498"
 
     @Volatile var percent: Int? = null // non-null while downloading
         private set
