@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.view.View
 import android.widget.Button
 import android.widget.Switch
 import android.widget.TextView
@@ -23,6 +24,10 @@ class MainActivity : Activity() {
         findViewById<Switch>(R.id.enabled).apply {
             isChecked = prefs.getBoolean("on", true)
             setOnCheckedChangeListener { _, on -> prefs.edit().putBoolean("on", on).apply() }
+        }
+        findViewById<Switch>(R.id.sd).setOnCheckedChangeListener { _, on ->
+            Model.move(this, on)
+            refresh()
         }
         findViewById<Button>(R.id.accessibility).setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
@@ -63,18 +68,27 @@ class MainActivity : Activity() {
             setText(if (mic) R.string.mic_on else R.string.mic_off)
             isEnabled = !mic
         }
+        findViewById<Switch>(R.id.sd).apply {
+            val shown = Model.sdRoot(context) != null || Model.onSd(context)
+            visibility = if (shown) View.VISIBLE else View.GONE
+            isEnabled = Model.percent == null && Model.movingTo == null
+            isChecked = Model.movingTo ?: Model.onSd(context)
+        }
         findViewById<Button>(R.id.model).apply {
             val percent = Model.percent
             val ready = Model.ready(context)
+            val moving = Model.movingTo != null
             text = when {
+                moving -> getString(R.string.model_moving)
+                ready && Model.error != null -> getString(R.string.move_failed, Model.error)
                 ready -> getString(R.string.model_on)
                 percent != null -> getString(R.string.model_loading, percent)
                 Model.error != null -> getString(R.string.model_failed, Model.error)
                 else -> getString(R.string.model_off)
             }
-            isEnabled = !ready && percent == null
+            isEnabled = !ready && percent == null && !moving
             removeCallbacks(tick)
-            if (percent != null) postDelayed(tick, 500)
+            if (percent != null || moving) postDelayed(tick, 500)
         }
     }
 }

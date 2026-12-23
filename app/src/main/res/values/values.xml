@@ -8,6 +8,9 @@
     <string name="app_info">Open App info</string>
     <string name="mic_off">2. Allow microphone</string>
     <string name="mic_on">Microphone allowed ✓</string>
+    <string name="model_on_sd">Keep speech model on SD card</string>
+    <string name="model_moving">Moving model…</string>
+    <string name="move_failed">Model ready. Move failed: %1$s</string>
     <string name="model_off">3. Download speech model (about 40 MB, once)</string>
     <string name="model_loading">Downloading… %1$d%%</string>
     <string name="model_failed">Failed: %1$s. Tap to retry</string>

@@ -68,6 +68,15 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp" />
 
+        <Switch
+            android:id="@+id/sd"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:minHeight="48dp"
+            android:text="@string/model_on_sd"
+            android:textColor="#E8ECF2" />
+
         <Button
             android:id="@+id/model"
             android:layout_width="match_parent"

@@ -1,6 +1,7 @@
 package io.github.prodeveloperhue.voiceisland
 
 import android.content.Context
+import android.os.Environment
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -19,26 +20,47 @@ object Model {
     @Volatile var error: String? = null
         private set
 
-    fun dir(context: Context) = File(context.filesDir, "model")
+    /** Where a move is heading (true = SD card), non-null while moving. */
+    @Volatile var movingTo: Boolean? = null
+        private set
+
+    private fun prefs(context: Context) = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    fun onSd(context: Context) = prefs(context).getBoolean("sd", false)
+
+    /** The app's own folder on a removable card (no permission needed), or null. */
+    fun sdRoot(context: Context): File? = context.getExternalFilesDirs(null).filterNotNull()
+        .firstOrNull {
+            Environment.isExternalStorageRemovable(it) &&
+                Environment.getExternalStorageState(it) == Environment.MEDIA_MOUNTED
+        }
+
+    private fun root(context: Context, sd: Boolean) = if (sd) sdRoot(context) else context.filesDir
+
+    fun dir(context: Context) = File(root(context, onSd(context)) ?: context.filesDir, "model")
     fun ready(context: Context) = File(dir(context), ".ok").exists()
 
     @Synchronized
     fun download(context: Context) {
-        if (percent != null || ready(context)) return
+        if (percent != null || movingTo != null || ready(context)) return
+        val app = context.applicationContext
+        val root = root(app, onSd(app))
+        if (root == null) {
+            error = "SD card missing"
+            return
+        }
         percent = 0
         error = null
-        val app = context.applicationContext
         thread {
-            val zip = File(app.cacheDir, "model.zip")
-            val tmp = File(app.filesDir, "model.tmp")
+            // Zip and unpacked files stay on the chosen storage.
+            val zip = File(root, "model.zip")
+            val tmp = File(root, "model.tmp")
             try {
-                if (app.filesDir.usableSpace < 150L shl 20) throw IOException("need 150 MB free")
+                if (root.usableSpace < 150L shl 20) throw IOException("need 150 MB free")
                 fetch(zip)
                 tmp.deleteRecursively()
                 unzip(zip, tmp)
                 File(tmp, ".ok").createNewFile()
-                dir(app).deleteRecursively()
-                if (!tmp.renameTo(dir(app))) throw IOException("could not save")
+                replace(File(root, "model"), tmp)
             } catch (e: Exception) {
                 error = e.message ?: e.javaClass.simpleName
             } finally {
@@ -47,6 +69,43 @@ object Model {
                 percent = null
             }
         }
+    }
+
+    /** Switches storage, carrying over an already downloaded model. */
+    @Synchronized
+    fun move(context: Context, toSd: Boolean) {
+        if (percent != null || movingTo != null || toSd == onSd(context)) return
+        val app = context.applicationContext
+        val from = dir(app)
+        error = null
+        if (!ready(app)) {
+            prefs(app).edit().putBoolean("sd", toSd).apply()
+            return
+        }
+        movingTo = toSd
+        thread {
+            var tmp: File? = null
+            try {
+                val root = root(app, toSd) ?: throw IOException("SD card missing")
+                if (root.usableSpace < 100L shl 20) throw IOException("need 100 MB free")
+                val copy = File(root, "model.tmp").also { tmp = it }
+                copy.deleteRecursively()
+                from.copyRecursively(copy)
+                replace(File(root, "model"), copy)
+                prefs(app).edit().putBoolean("sd", toSd).commit()
+                from.deleteRecursively()
+            } catch (e: Exception) {
+                error = e.message ?: e.javaClass.simpleName
+            } finally {
+                tmp?.deleteRecursively()
+                movingTo = null
+            }
+        }
+    }
+
+    private fun replace(target: File, fresh: File) {
+        target.deleteRecursively()
+        if (!fresh.renameTo(target)) throw IOException("could not save")
     }
 
     private fun fetch(to: File) {
