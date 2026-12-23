@@ -39,6 +39,9 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.microphone).setOnClickListener {
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1)
         }
+        findViewById<Button>(R.id.contacts).setOnClickListener {
+            requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), 2)
+        }
         findViewById<Button>(R.id.model).setOnClickListener {
             Model.download(this)
             refresh()
@@ -67,6 +70,12 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.microphone).apply {
             setText(if (mic) R.string.mic_on else R.string.mic_off)
             isEnabled = !mic
+        }
+        findViewById<Button>(R.id.contacts).apply {
+            val allowed = checkSelfPermission(Manifest.permission.READ_CONTACTS) ==
+                PackageManager.PERMISSION_GRANTED
+            setText(if (allowed) R.string.contacts_on else R.string.contacts_off)
+            isEnabled = !allowed
         }
         findViewById<Switch>(R.id.sd).apply {
             val shown = Model.sdRoot(context) != null || Model.onSd(context)

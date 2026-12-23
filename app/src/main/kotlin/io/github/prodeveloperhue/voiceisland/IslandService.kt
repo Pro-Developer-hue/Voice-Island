@@ -16,6 +16,7 @@ import io.github.prodeveloperhue.voiceisland.IslandView.State
 class IslandService : AccessibilityService() {
     private var island: IslandView? = null
     private var dictation: Dictation? = null
+    private var pending: (() -> Unit)? = null
     private val hide = Runnable { show(State.IDLE) }
 
     private val prefs by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
@@ -73,6 +74,11 @@ class IslandService : AccessibilityService() {
                 dictation?.stop()
                 show(State.THINKING)
             }
+            State.CONFIRM -> {
+                val run = pending
+                show(State.IDLE)
+                run?.invoke()
+            }
             else -> {
                 dictation?.cancel()
                 show(State.IDLE)
@@ -92,16 +98,36 @@ class IslandService : AccessibilityService() {
             override fun onError(message: String) = message(message)
             override fun onText(text: String) {
                 if (text.isEmpty()) return message("Heard nothing")
-                when (Inserter.insert(this@IslandService, text)) {
-                    Inserter.Result.TYPED -> {
-                        show(State.DONE)
-                        later(1000)
-                    }
-                    Inserter.Result.COPIED -> message("Copied, paste it")
-                    Inserter.Result.PASSWORD -> message("Password field")
+                // While a text box has focus, speech is typed unless it starts with "command".
+                val forced = text.startsWith("command ")
+                val command = if (forced || !Inserter.inTextBox(this@IslandService))
+                    Core.parse(text.removePrefix("command ")) else ""
+                when {
+                    command.isNotEmpty() -> act(command)
+                    forced -> message("Unknown command")
+                    else -> type(text)
                 }
             }
         })
+    }
+
+    private fun type(text: String) {
+        when (Inserter.insert(this, text)) {
+            Inserter.Result.TYPED -> {
+                show(State.DONE)
+                later(1000)
+            }
+            Inserter.Result.COPIED -> message("Copied, paste it")
+            Inserter.Result.PASSWORD -> message("Password field")
+        }
+    }
+
+    private fun act(command: String) {
+        val outcome = Actions.run(this, command)
+        if (outcome.confirm == null) return message(outcome.message)
+        pending = outcome.confirm
+        show(State.CONFIRM, outcome.message)
+        later(6000)
     }
 
     private fun setUp(why: String) {
@@ -118,6 +144,7 @@ class IslandService : AccessibilityService() {
     }
 
     private fun show(state: State, label: String = state.label) {
+        pending = null // any change of state drops an unanswered question
         island?.let {
             it.removeCallbacks(hide)
             it.show(state, label)

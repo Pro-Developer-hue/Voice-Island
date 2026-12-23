@@ -15,6 +15,8 @@ object Inserter {
 
     fun inPassword(service: AccessibilityService) = focused(service)?.isPassword == true
 
+    fun inTextBox(service: AccessibilityService) = focused(service)?.isEditable == true
+
     fun insert(service: AccessibilityService, spoken: String): Result {
         val node = focused(service)
         if (node?.isPassword == true) return Result.PASSWORD

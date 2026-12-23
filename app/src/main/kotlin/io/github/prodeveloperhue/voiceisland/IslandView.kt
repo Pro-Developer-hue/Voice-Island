@@ -24,7 +24,8 @@ class IslandView(
         LISTENING(200f, 48f, "Listening"),
         THINKING(180f, 44f, "Thinking"),
         DONE(140f, 40f, "Done"),
-        MESSAGE(220f, 44f, "")
+        MESSAGE(220f, 44f, ""),
+        CONFIRM(220f, 48f, "")
     }
 
     var state = State.IDLE

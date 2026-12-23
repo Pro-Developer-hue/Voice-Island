@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Voice Island</string>
-    <string name="why_accessibility">The island uses Android Accessibility to float above other apps and to type into the box you are using. It listens only after you tap it, and audio never leaves your phone. Tap to speak, tap again to finish. Hold it to open this page.</string>
+    <string name="why_accessibility">The island uses Android Accessibility to float above other apps to type into the box you are using, and to run your voice commands. It listens only after you tap it, and audio never leaves your phone. Tap to speak, tap again to finish. Hold it to open this page.</string>
     <string name="show_island">Show the island</string>
     <string name="island_off">1. Allow Accessibility</string>
     <string name="island_on">Accessibility allowed ✓</string>
@@ -15,6 +15,9 @@
     <string name="model_loading">Downloading… %1$d%%</string>
     <string name="model_failed">Failed: %1$s. Tap to retry</string>
     <string name="model_on">Speech model ready ✓</string>
+    <string name="contacts_off">4. Allow contacts (only for “call …”)</string>
+    <string name="contacts_on">Contacts allowed ✓</string>
+    <string name="commands_help">Commands: open YouTube · torch on / off · volume up / down · mute · go back · go home · recent apps · notifications · scroll up / down · call Dad · set alarm for seven thirty a m.\n\nIn a text box, say “command” first, for example “command go back”.</string>
     <color name="bg">#0E1116</color>
     <color name="accent">#5EF2C2</color>
 </resources>

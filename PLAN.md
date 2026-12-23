@@ -29,7 +29,7 @@ Private voice typing and phone control for Android, in its own style (like Wispr
 1. [x] Skeleton: repository, automatic build, an app that opens
 2. [x] Island: overlay in the status bar, animations (demo states only), theme, permission screens
 3. [x] Dictation: microphone, offline transcription, text insertion
-4. [ ] Control: command parser, actions, confirmations
+4. [x] Control: command parser, actions, confirmations
 5. [ ] Polish: filler-word removal, settings, battery use, README
 6. [ ] Optional AI: free-form requests through your own key
 
@@ -44,7 +44,9 @@ Private voice typing and phone control for Android, in its own style (like Wispr
   after a dictation, then is freed.
 - To check on phones: status-bar pill receives taps; mic works from the service on Android 13;
   typing into WhatsApp, Messenger and browser fields; J7 speed and memory.
-- Next: phase 4 (commands), after phase 3 passes on a phone.
+- Phase 4 built, untested on a phone: `core/src/command.rs` parses fixed phrases, `Actions.kt`
+  runs them. Calls open the dialer after a confirm tap. No message or delete commands yet.
+- Next: phone test results, then decide on live AI control versus phase 5.
 
 ## Limits
 - Android 8+. Slow phones transcribe more slowly; some battery savers stop overlays.
